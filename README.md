@@ -1,3 +1,5 @@
+﻿> **Windows fork:** this repository adds an unofficial Windows (MSVC + CUDA) port with an experimental P2P path. Build, results and notes: [windows/README-WINDOWS.md](windows/README-WINDOWS.md). The rest of this README is the upstream text for Linux.
+
 <div align="center">
 
 # 😱 Scream P100
