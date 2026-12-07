@@ -1,4 +1,4 @@
-// What every model's Engine (engine.hpp) is built from besides its own layers: engine_common.cu holds the parts that do
+﻿// What every model's Engine (engine.hpp) is built from besides its own layers: engine_common.cu holds the parts that do
 // not depend on the model (lanes and their pages, windows over one lane or many, commits, saved states, the draft
 // layer's window, the sampler's candidates, the window graphs), written against the names this header gives. Each
 // model's engine (engine.cu: Flash-Next; s27_engine.cu: the 27B) supplies its CardBuf and LaneDev and the few helpers
@@ -101,6 +101,24 @@ template <typename T> T* hxalloc(size_t n) {
     return (T*) p;
 }
 
+// FNX_P2P (Windows port, TCC cards): the exchange buffers live in the READER card's memory and the other cards store into it
+// through peer access (enabled once per run); falls back to host memory if the pair cannot do it
+inline bool p2p_wanted() { const char* e = std::getenv("FNX_P2P"); return e && e[0] == '1'; }
+template <typename T> T* dxalloc(size_t n, int dev) {
+    void* p = nullptr;
+    int cur = 0; cudaGetDevice(&cur);
+    cudaSetDevice(dev);
+    cudaError_t e = cudaMalloc(&p, n * sizeof(T));
+    if (e == cudaSuccess) e = cudaMemset(p, 0, n * sizeof(T));
+    cudaSetDevice(cur);
+    if (e != cudaSuccess) {
+        cudaGetLastError();
+        throw std::runtime_error(std::string("FNX_P2P: exchange buffer cudaMalloc: ") + cudaGetErrorString(e));
+    }
+    own_dev(p);
+    return (T*) p;
+}
+template <typename T> T* xalloc(size_t n, int dev) { return p2p_wanted() ? dxalloc<T>(n, dev) : hxalloc<T>(n); }
 // a verify_rows() window's layout: each lane's first row, and its lanes as segments ordered by row count (stable), so
 // that the lanes with the same count are one launch of the recurrent core (a group: its count, first segment, size)
 struct RowGroup {

@@ -1,4 +1,4 @@
-// cpu_experts.cpp: see cpu_experts.hpp. Compiled as plain C++ (no CUDA); the AVX2 kernels are target-attributed functions chosen at
+﻿// cpu_experts.cpp: see cpu_experts.hpp. Compiled as plain C++ (no CUDA); the AVX2 kernels are target-attributed functions chosen at
 // run time, so the file builds with the project's flags on any x86-64 and falls back to the scalar steps elsewhere.
 #include "cpu_experts.hpp"
 
@@ -336,7 +336,12 @@ void f16_to_f32(const uint16_t* src, float* dst, size_t n) {
 
 // ---- FNX_CPU_EXACT (cpu_experts.hpp): the oracle, on the integers
 namespace {
+#ifdef _MSC_VER
+#include "win_u128.h"
+typedef U128 u128;
+#else
 typedef unsigned __int128 u128;
+#endif
 struct H16 {   // cls 0: finite, (-1)^sign * m * 2^e; 1: infinite; 2: NaN
     int sign, cls;
     uint32_t m;

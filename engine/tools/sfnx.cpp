@@ -1,3 +1,4 @@
+﻿#include "win_compat2.h"
 // sFNX engine process for its front end (front/, Strata's line protocol): the engine half on stdin/stdout (token ids
 // only; the server tokenizes, applies the chat template, matches stop strings and parses tools).
 //

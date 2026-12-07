@@ -1,4 +1,4 @@
-#include "gguf.hpp"
+﻿#include "gguf.hpp"
 
 #include <fcntl.h>
 #include <sys/mman.h>
@@ -15,6 +15,7 @@
 #include <stdexcept>
 
 #include "tensor_convert.hpp"
+#include "win_fix64.h"
 
 namespace fnx {
 
@@ -504,8 +505,8 @@ Stager::~Stager() {
     }
     cv_.notify_all();
     reader_.join();
-    for (G& gr : groups_) std::free(gr.buf);
-    for (uint8_t* b : free_) std::free(b);
+    for (G& gr : groups_) FNX_AFREE(gr.buf);
+    for (uint8_t* b : free_) FNX_AFREE(b);
     for (int fd : plain_fd_) ::close(fd);
     for (int fd : direct_fd_)
         if (fd >= 0) ::close(fd);

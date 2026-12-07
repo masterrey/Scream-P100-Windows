@@ -1,4 +1,4 @@
-# strata-split: the opt-in engine that splits EVERY layer of Qwen3.8-Flash-Next across 2-4 NVIDIA or AMD cards (sFNX, MIT,
+﻿# strata-split: the opt-in engine that splits EVERY layer of Qwen3.8-Flash-Next across 2-4 NVIDIA or AMD cards (sFNX, MIT,
 # Copyright (c) 2026 John Fink, https://github.com/johnfink8/sfnx; third_party/sfnx/NOTICE.md).  Its own executable, one per card
 # count and architecture, driven by serve/server.py through the same line protocol as `strata --serve`.  OFF by default
 # (-DSTRATA_BUILD_SPLIT=ON), Linux + CUDA (sm_86) or Linux + HIP (-DSTRATA_ENABLE_HIP=ON, gfx1201: R9700, RX 9070), and nothing else
@@ -21,7 +21,7 @@ set(_fnx_hip OFF)
 if(STRATA_ENABLE_HIP AND NOT STRATA_ENABLE_CUDA AND NOT WIN32 AND NOT APPLE)
   set(_fnx_hip ON)
 endif()
-if(NOT _fnx_hip AND (NOT STRATA_ENABLE_CUDA OR WIN32 OR APPLE))
+if(NOT _fnx_hip AND (NOT STRATA_ENABLE_CUDA OR APPLE))
   message(STATUS "STRATA_BUILD_SPLIT: needs a Linux CUDA or HIP build, skipped")
   return()
 endif()

@@ -1,4 +1,4 @@
-// The Engine (engine.hpp) for Qwen3.8-Flash-Next: its layers, its embeddings and its expert arena; what both models'
+﻿// The Engine (engine.hpp) for Qwen3.8-Flash-Next: its layers, its embeddings and its expert arena; what both models'
 // engines share is engine_common.cu's (engine_parts.hpp).
 #include <cstdlib>
 #include "engine.hpp"
@@ -205,7 +205,8 @@ Engine::Engine(Model& m, int max_ctx, int lanes) : m_(m), max_ctx_(max_ctx) {
         b->dev = w.dev;
         ring_numa_for(w.dev, m.cards[(c + 1) % NCARD].dev);   // numa_ring_patch.py: this card's exchange buffers' node
         ck(cudaSetDevice(w.dev), "cudaSetDevice");
-        // FNX_HOSTRING: no peer access is ever enabled; the cards exchange through host memory
+        if (p2p_wanted()) { for (int o = 0; o < NCARD; ++o) if (o != c) { int can = 0; cudaDeviceCanAccessPeer(&can, w.dev, m.cards[o].dev); if (!can) throw std::runtime_error("FNX_P2P: no peer access between the cards"); const cudaError_t pe = cudaDeviceEnablePeerAccess(m.cards[o].dev, 0); if (pe != cudaSuccess && pe != cudaErrorPeerAccessAlreadyEnabled) throw std::runtime_error(std::string("FNX_P2P: ") + cudaGetErrorString(pe)); cudaGetLastError(); } if (c == 0) std::fprintf(stderr, "fnx: FNX_P2P: exchange buffers in the reader card, peer access on\n"); }
+        // FNX_HOSTRING: no peer access is ever enabled; the cards exchange through host memory (unless FNX_P2P=1)
         // FNX_PRIO=1 (prio_patch.py): the card's own stream at its highest priority, so the router's and the experts' blocks take
         // free SMs before the second stream's (the shared expert, the next layer's guess); scheduling only
         static const bool prio = env_flag("FNX_PRIO");
@@ -325,8 +326,8 @@ Engine::Engine(Model& m, int max_ctx, int lanes) : m_(m), max_ctx_(max_ctx) {
             q8_twin(b->lzq, (size_t) MAXT * q8_1_bytes(LAT_W), dalloc<int8_t>((size_t) MAXT * LAT_W), dalloc<float>((size_t) MAXT * LAT_W / 32));
             own([q = (const void*) b->lzq] { q8_untwin(q); });
             if (g_lat_split) {   // edge0_patch6.py
-                b->lxg_in = hxalloc<unsigned long long>(lat_x_words());
-                b->lzs_in = hxalloc<unsigned long long>(lat_x_words());
+                b->lxg_in = xalloc<unsigned long long>(lat_x_words(), w.dev);
+                b->lzs_in = xalloc<unsigned long long>(lat_x_words(), w.dev);
             }
         }
         b->sh_gu = dalloc<float>((size_t) MAXT * 2 * ffs);
@@ -408,8 +409,8 @@ Engine::Engine(Model& m, int max_ctx, int lanes) : m_(m), max_ctx_(max_ctx) {
         b->ctl = dalloc<int>(2);
         b->ring.card = c;
         // sized for fp32 words (two per pair); fp16 pairs use the first half of each slot row's room
-        b->ring.in = hxalloc<unsigned long long>(ring_in_words(MAXT));
-        b->ring.ag = hxalloc<unsigned long long>(ring_ag_words(MAXT));
+        b->ring.in = xalloc<unsigned long long>(ring_in_words(MAXT), w.dev);
+        b->ring.ag = xalloc<unsigned long long>(ring_ag_words(MAXT), w.dev);
         b->ring.f32 = ring_f32();
         b->ring.err = dalloc<unsigned>(1);
         b->att_ring.card = c;
@@ -418,7 +419,7 @@ Engine::Engine(Model& m, int max_ctx, int lanes) : m_(m), max_ctx_(max_ctx) {
         b->att_ring.in = peer_on && (peer_parts & 2) ? (unsigned long long*) pxalloc(att_ring_words() * sizeof(unsigned long long))
                                                      : hxalloc<unsigned long long>(att_ring_words());
 #else
-        b->att_ring.in = hxalloc<unsigned long long>(att_ring_words());
+        b->att_ring.in = xalloc<unsigned long long>(att_ring_words(), w.dev);
 #endif
         b->att_ring.err = b->ring.err;
         cb_.push_back(b);

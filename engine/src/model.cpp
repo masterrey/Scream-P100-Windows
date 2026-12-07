@@ -1,3 +1,4 @@
+﻿#include "win_compat2.h"
 #include "model.hpp"
 #include "card_check.hpp"
 #include "env.hpp"
@@ -34,6 +35,7 @@
 #include <sys/syscall.h>
 #include <map>
 #include <mutex>
+#include "win_fix64.h"
 
 namespace fnx {
 
@@ -1941,7 +1943,7 @@ void model_loaded(Model& m) {
         std::fprintf(stderr, "fnx: FNX_NUMA_EXPERTS: card 0 %.1f GiB bound + %.1f preferred to its node, card 1 %.1f + %.1f\n",
                      g_numa_bound[0] / 1073741824.0, g_numa_pref[0] / 1073741824.0, g_numa_bound[1] / 1073741824.0, g_numa_pref[1] / 1073741824.0);
     const auto t0 = std::chrono::steady_clock::now();
-    constexpr uintptr_t PG = 4096;
+    static constexpr uintptr_t PG = 4096;
     size_t freed = 0;
     for (const auto& kv : m.g.tensors()) {
         const Tensor& t = kv.second;

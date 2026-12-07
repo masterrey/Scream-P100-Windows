@@ -1,3 +1,9 @@
+﻿#include "win_compat2.h"
+#ifdef _MSC_VER
+#define FNX_AFREE(p) _aligned_free(p)
+#else
+#define FNX_AFREE(p) std::free(p)
+#endif
 // The parts of the Engine (engine.hpp) that do not depend on the model, for every model's build: see engine_parts.hpp.
 #include "engine_parts.hpp"
 #include "env.hpp"
@@ -542,7 +548,7 @@ size_t Engine::SeqState::total() const {
 }
 
 Engine::SeqState::~SeqState() {
-    for (void* p : host) std::free(p);
+    for (void* p : host) FNX_AFREE(p);
 }
 
 void stage_copy(CardBuf& b, const std::vector<std::pair<char*, size_t>>& pieces, char* host, size_t total, bool to_host) {
